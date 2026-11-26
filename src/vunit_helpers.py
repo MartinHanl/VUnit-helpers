@@ -4,6 +4,7 @@
 #
 # Copyright (c) 2022-2024, Markus Leiter <leiter@p2l2.com> | www.p2l2.com
 
+from __future__ import annotations
 import sys
 from pathlib import Path
 import subprocess
@@ -14,6 +15,11 @@ import logging
 from glob import glob
 from typing import Optional, List
 import toml
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from vunit import VUnit
 
 logger = logging.getLogger('vunit_helpers')
 logger.setLevel(logging.WARNING)
@@ -315,6 +321,59 @@ def set_preferred_simulator(simulator: str | list[str]) -> str | None:
             return candidate
 
     return None
+
+def add_surfer_persistance(
+    VU: VUnit, fresh_state: bool = False, surfer_dir: str | Path = Path("surfer"),
+):
+    """
+    Add persistent state for the surfer waveform viewer when using the NVC or GHDL simulators.
+    On first run of a testbench or testcase a new state empty state is created.
+    Use Ctrl+S or save_state in surfer, to save the new state after adding signals to the waveform.
+
+    Example:
+        cli = VUnitCLI()
+        cli.parser.add_argument("--fresh-surfer", action="store_true")
+        args = cli.parse_args()
+        VU = VUnit.from_args(args)
+
+        vunit_helpers.add_surfer_persistance(VU, fresh_state=args.fresh_surfer)
+
+    Args:
+        VU: A VUnit object
+        fresh_state: Clears the stored state for all of the run test cases
+        surfer_dir: The directory in which to store the surfer state.
+                    This is automatically git ignored.
+    """
+
+     # make surfer not polute the vunit output log
+    os.environ["RUST_LOG"] = "error"
+
+    os.makedirs(surfer_dir, exist_ok=True)
+
+    if isinstance(surfer_dir, str):
+        surfer_dir = Path(surfer_dir)
+
+    # Ignore surfer directory in git
+    if not os.path.isfile(surfer_dir / ".gitignore"):
+        with open(surfer_dir / ".gitignore", "w") as f:
+            f.write("*\n")
+
+    libs = VU.get_libraries()
+    for lib in libs:
+        for tb in lib.get_test_benches(allow_empty=True):
+            tb_dir = surfer_dir / tb.name
+            command_file = tb_dir / "tb.sucl"
+            state_file = tb_dir / "tb.state"
+
+            tb.set_sim_option("nvc.viewer_script.gui", str(command_file))
+            tb.set_sim_option("ghdl.viewer_script.gui", str(command_file))
+
+            os.makedirs(tb_dir, exist_ok=True)
+            with open(command_file, "w") as f:
+                if (not os.path.isfile(state_file)) or fresh_state:
+                    f.write(f"save_state_as {state_file}\n")
+                else:
+                    f.write(f"load_state {state_file}")
 
 
 class File_pattern:
