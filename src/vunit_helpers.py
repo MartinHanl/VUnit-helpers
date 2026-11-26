@@ -20,7 +20,7 @@ logger.setLevel(logging.WARNING)
 
 
 def enable_debug_logging():
-    """ 
+    """
     Sets the logging level of the module internal logger to DEBUG.
     """
     logger.setLevel(logging.DEBUG)
@@ -33,7 +33,7 @@ def get_git_repo_root_path():
     Returns None if the current directory is not within a git repository
 
     Args:
-        path: 
+        path:
     """
     if call(["git", "branch"], stderr=STDOUT, stdout=open(os.devnull, 'w')) != 0:
         return None
@@ -41,7 +41,7 @@ def get_git_repo_root_path():
 
     else:
         git_repo_dir = subprocess.Popen(
-        ['git', 'rev-parse', '--show-toplevel'], stdout=subprocess.PIPE).communicate()[0].rstrip().decode("utf-8") 
+        ['git', 'rev-parse', '--show-toplevel'], stdout=subprocess.PIPE).communicate()[0].rstrip().decode("utf-8")
         logger.debug(f"git repo path: {str(git_repo_dir)}")
     return Path(git_repo_dir)
 
@@ -50,8 +50,8 @@ def generate_rust_hdl_toml(VU, output_file, file_root_path, third_party_libs=[])
     """
     Generate the toml file required by rust_hdl (vhdl_ls).
 
-    Call this function after all sources were added to VUnit. 
-    Precompiled libraries are cannot be handled by rust_hdl. 
+    Call this function after all sources were added to VUnit.
+    Precompiled libraries are cannot be handled by rust_hdl.
     Therefor, precompiled UVVM libraries won't be covered in the toml file.
 
     Args:
@@ -127,7 +127,7 @@ def add_uvvm_sources(VU,uvvm_path,libraries=None, adaptations=None):
         # check if all given libraries are available in UVVM
         if not all(libname in uvvm_components for libname in libraries):
             raise ValueError(f"some requested libraries are not available in UVVM. Requested: {libraries}, Available UVVM Components: {uvvm_components}")
-        uvvm_components = libraries 
+        uvvm_components = libraries
 
     # add source files of the components
     for component in uvvm_components:
@@ -148,11 +148,11 @@ def add_uvvm_sources(VU,uvvm_path,libraries=None, adaptations=None):
         lib.add_source_files(source_files)
 
 def add_precompiled_uvvm_libraries(VU, used_libraries, UVVM_root_path):
-    """ 
-    Add the passed UVVM libraries to VUnit. 
+    """
+    Add the passed UVVM libraries to VUnit.
 
     To compile UVVM using modelsim, use the script compile_all.do located at UVVM/script
-    To compile UVVM using ghdl, use the script located at GHDL/src/scripts/vendors/compile-uvvm.ps1. 
+    To compile UVVM using ghdl, use the script located at GHDL/src/scripts/vendors/compile-uvvm.ps1.
     Do not forget to setup the set the InstallationDirectory and the DestinationDirectory in config.ps1!
 
     Args:
@@ -178,9 +178,9 @@ def add_precompiled_uvvm_libraries(VU, used_libraries, UVVM_root_path):
 
 def add_uvvm_vvc_sources(VU, uvvm_path, vvc_paths=[]):
     """
-    For components that are not part of UVVM, but use the UVVM VVC framework, this function can be 
+    For components that are not part of UVVM, but use the UVVM VVC framework, this function can be
     used to add external VVCs (created with the VVC template script) to VUnit.
-    
+
     Structure of the VVC folder is as follows:
     [vvc_folder]
     |-- [script]
@@ -202,10 +202,10 @@ def add_uvvm_vvc_sources(VU, uvvm_path, vvc_paths=[]):
         compile_order_file = script_dir / "compile_order.txt"
         if not compile_order_file.exists():
             raise ValueError(f"Found no file named '{compile_order_file!s}'. Probably, the VVC path is incorrect (vvc_path={vvc_path}).")
-    
+
         with open(compile_order_file) as f:
             lines = [s.strip() for s in f.readlines()] # read all lines including comments
-    
+
         # the library is named in the header, e.g. '# library vip_library_name'
         try:
             library_name = next(s.split()[2] for s in lines if s.startswith("# library "))
@@ -223,14 +223,14 @@ def add_uvvm_vvc_sources(VU, uvvm_path, vvc_paths=[]):
                 if not file_path.exists():
                     raise ValueError(f"Found no file named '{file_path!s}' which is listed in '{compile_order_file!s}'.")
             source_files.append(str(file_path))
-    
+
         # add the files
         lib = VU.add_library(library_name)
         lib.add_source_files(source_files)
         logger.debug(f"added {len(source_files)} source files of the VVC {vvc_path!s} to the library {library_name}")
 
 def set_ghdl_flags_for_UVVM(VU):
-    """ 
+    """
     Set all necessary flags to compile UVVM with GHDL
 
     Args:
@@ -281,7 +281,7 @@ class File_pattern:
             self.exclude_simulators = when_simulator_is_not
 
 
-def advanced_add_source_files(VU, lib, include_patterns, 
+def advanced_add_source_files(VU, lib, include_patterns,
                               exclude_patterns=None,
                               preprocessors=None,
                               include_dirs=None,
@@ -291,9 +291,9 @@ def advanced_add_source_files(VU, lib, include_patterns,
                               no_parse=False,
                               file_type=None,
                               ):
-    """ 
-    Advanced method to include files in VUnit. This functions allows to specify include and exclude patterns for specific simulators. 
-    The function evaluates all include patterns first and removes all excluded files afterwards. 
+    """
+    Advanced method to include files in VUnit. This functions allows to specify include and exclude patterns for specific simulators.
+    The function evaluates all include patterns first and removes all excluded files afterwards.
 
     Args:
         VU: A VUnit object file.
