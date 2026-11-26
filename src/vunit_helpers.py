@@ -150,7 +150,7 @@ def add_precompiled_uvvm_libraries(VU, used_libraries, UVVM_root_path):
 
     To compile UVVM using modelsim, use the script compile_all.do located at UVVM/script
     To compile UVVM using ghdl, use the script located at GHDL/src/scripts/vendors/compile-uvvm.ps1.
-    Do not forget to setup the set the InstallationDirectory and the DestinationDirectory in config.ps1!
+    Do not forget to set the InstallationDirectory and the DestinationDirectory in config.ps1!
 
     Args:
         VU: A VUnit object file.
