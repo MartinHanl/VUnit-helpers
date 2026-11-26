@@ -31,9 +31,6 @@ def get_git_repo_root_path():
     """
     Returns the absolute path to the git repository root
     Returns None if the current directory is not within a git repository
-
-    Args:
-        path:
     """
     if call(["git", "branch"], stderr=STDOUT, stdout=open(os.devnull, 'w')) != 0:
         return None
