@@ -88,14 +88,16 @@ def generate_rust_hdl_toml(VU, output_file, file_root_path, third_party_libs=[])
     logger.debug(f"rust_hdl configuration was written to {output_file}")
 
 
-def add_uvvm_sources(VU,uvvm_path,libraries=None, adaptations=None):
+def add_uvvm_sources(VU, uvvm_path, libraries=None, adaptations=None):
     """
     UVVM https://github.com/UVVM/UVVM is a free and Open Source Methodology and Library which can be used in combination with VUnit.
     Use add_uvvm_sources to add the UVVM sources from a given path.
     Since UVVM is not included in VUnit, it must be cloned separately.
 
     Usage examples:
-    vunit_helpers.add_uvvm_sources(VU, uvvm_path="../UVVM") # To add all UVVM libraries
+    uvvm_libs = vunit_helpers.add_uvvm_sources(VU, uvvm_path="../UVVM") # To add all UVVM libraries
+    vunit_helpers.set_ghdl_flags_for_UVVM(VU, uvvm_libs)
+    vunit_helpers.set_nvc_flags_for_UVVM(VU, uvvm_libs)
 
     To decrease the compile duration, you can specify the libraries needed for simulation.
     The following example would compile  uvvm_util, uvvm_vvc_framework and bitvis_vip_clock_generator only:
@@ -108,6 +110,9 @@ def add_uvvm_sources(VU,uvvm_path,libraries=None, adaptations=None):
     :param libraries: List of UVVM libraries that are used. If libraries is None, all UVVM libraries are added to VUnit
     :param adaptations: Path to a custom adaptations_pkg.vhd. It replaces uvvm_util/src/adaptations_pkg.vhd,
                         so the file must declare 'package adaptations_pkg' (plus a package body, if it needs one).
+
+    Returns:
+        The added UVVM libraries
     """
 
     # validate the adaptations path before any other work is done
@@ -132,9 +137,12 @@ def add_uvvm_sources(VU,uvvm_path,libraries=None, adaptations=None):
             raise ValueError(f"some requested libraries are not available in UVVM. Requested: {libraries}, Available UVVM Components: {uvvm_components}")
         uvvm_components = libraries
 
+    uvvm_libs = []
+
     # add source files of the components
     for component in uvvm_components:
         lib = VU.add_library(component)
+        uvvm_libs.append(lib)
 
         script_dir = Path(uvvm_path) / component / "script"
         source_files = []
@@ -149,6 +157,8 @@ def add_uvvm_sources(VU,uvvm_path,libraries=None, adaptations=None):
 
         # add the files
         lib.add_source_files(source_files)
+
+    return uvvm_libs
 
 def add_precompiled_uvvm_libraries(VU, used_libraries, UVVM_root_path):
     """
@@ -198,7 +208,12 @@ def add_uvvm_vvc_sources(VU, uvvm_path, vvc_paths=[]):
         VU: A VUnit object file.
         uvvm_path: absolute or relative path pointing to the UVVM source directory e.g. '../UVVM'
         vvc_paths: List of absolute or relative paths pointing to the VVC directories
+
+    Returns:
+        The added UVVM libraries
     """
+
+    uvvm_libs = []
 
     for vvc_path in vvc_paths:
         script_dir = Path(vvc_path) / "script"
@@ -230,43 +245,54 @@ def add_uvvm_vvc_sources(VU, uvvm_path, vvc_paths=[]):
         # add the files
         lib = VU.add_library(library_name)
         lib.add_source_files(source_files)
+        uvvm_libs.append(lib)
         logger.debug(f"added {len(source_files)} source files of the VVC {vvc_path!s} to the library {library_name}")
 
-def set_ghdl_flags_for_UVVM(VU):
+    return uvvm_libs
+
+def set_ghdl_flags_for_UVVM(VU, uvvm_libraries = None):
     """
     Set all necessary flags to compile UVVM with GHDL
 
     Args:
         VU: A VUnit object file.
+        uvvm_libraries: list of the uvvm libraries, such that the flags are scoped to the libraries
 
     """
-    VU.add_compile_option("ghdl.a_flags", value=[
-        "-Wno-hide",
-        "-fexplicit",
-        "-Wbinding",
-        "-Wno-shared",
-        "--ieee=synopsys",
-        "--no-vital-checks",
-        "--std=08",
-        "-frelaxed",
-        "-frelaxed-rules",
-        # "-v"
-    ])
 
-    VU.set_sim_option("ghdl.elab_flags", value=[
-        "-Wno-hide",
-        "-fexplicit",
-        "-Wbinding",
-        "-Wno-shared",
-        "--ieee=synopsys",
-        "--no-vital-checks",
-        "--std=08",
-        "-frelaxed",
-        "-frelaxed-rules"
-    ])
+    if uvvm_libraries is None:
+        # Library and VUnit both have the same `add_compile_option` method and are
+        # thus interchangeable for this usecase
+        uvvm_libraries = [VU]
 
-    VU.set_sim_option("ghdl.elab_e", overwrite=True, value=True)
+    for lib in uvvm_libraries:
+        # Flags which can be scoped to libraries
+        lib.add_compile_option("ghdl.a_flags", value=[
+            "-Wno-hide",
+            "-fexplicit",
+            "-Wbinding",
+            "-Wno-shared",
+            "--ieee=synopsys",
+            "--no-vital-checks",
+            "--std=08",
+            "-frelaxed",
+            "-frelaxed-rules",
+        ])
+
+    # Options required for all libraries if UVVM is used
+    VU.add_compile_option("ghdl.a_flags", value=["-frelaxed"])
+    VU.set_sim_option("ghdl.elab_flags", ["-frelaxed"])
+
     logger.debug(f"GHDL flags for UVVM were set")
+
+def set_nvc_flags_for_UVVM(VU, uvvm_libraries = None):
+    if uvvm_libraries is None:
+        # Library and VUnit both have the same `add_compile_option` method and are
+        # thus interchangeable for this usecase
+        uvvm_libraries = [VU]
+
+    for lib in uvvm_libraries:
+        lib.add_compile_option("nvc.a_flags", ["--relaxed"])
 
 def set_preferred_viewer(VU: VUnit, viewer: str | list[str]) -> str | None:
     """
