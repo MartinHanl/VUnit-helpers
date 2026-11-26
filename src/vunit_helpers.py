@@ -262,6 +262,28 @@ def set_ghdl_flags_for_UVVM(VU):
     VU.set_sim_option("ghdl.elab_e", overwrite=True, value=True)
     logger.debug(f"GHDL flags for UVVM were set")
 
+def set_preferred_viewer(VU: VUnit, viewer: str | list[str]) -> str | None:
+    """
+    Specify the preffered viewer for GHDL and NVC, or a list in descending order of preference.
+
+    This checks for the given viewer(s) and picks the first available one.
+
+    returns:
+        The selected viewer or None if none of the listed viewers was found
+    """
+
+    import shutil
+
+    viewers = [viewer] if isinstance(viewer, str) else viewer
+
+    for candidate in viewers:
+        if shutil.which(candidate):
+            VU.set_sim_option("nvc.viewer.gui", candidate)
+            VU.set_sim_option("ghdl.viewer.gui", candidate)
+            return candidate
+
+    return None
+
 
 class File_pattern:
     def __init__(self, pattern, when_simulator_is=None, when_simulator_is_not=None):
