@@ -284,6 +284,38 @@ def set_preferred_viewer(VU: VUnit, viewer: str | list[str]) -> str | None:
 
     return None
 
+def set_preferred_simulator(simulator: str | list[str]) -> str | None:
+    """
+    Specify the preferred simulators in descending order.
+    If 'VUNIT_SIMULATOR' is already set, this will not override that choice.
+    This must be called before adding any libraries to the VUnit project.
+    Best before creating the VUnit object.
+
+    Example:
+        vunit_helpers.set_preferred_simulator("nvc")
+        VU = VUnit.from_argv()
+
+    returns:
+        The selected simulator or None if none of the listed simulators was found
+    """
+
+    from os import environ
+    if environ.get("VUNIT_SIMULATOR"):
+        return
+
+    import vunit
+    available_simulators = vunit.ui.SIMULATOR_FACTORY._detect_available_simulators()
+    simulator_names = [sim.name for sim in available_simulators]
+
+    candidates = [simulator] if isinstance(simulator, str) else simulator
+
+    for candidate in candidates:
+        if candidate in simulator_names:
+            environ["VUNIT_SIMULATOR"] = candidate
+            return candidate
+
+    return None
+
 
 class File_pattern:
     def __init__(self, pattern, when_simulator_is=None, when_simulator_is_not=None):
