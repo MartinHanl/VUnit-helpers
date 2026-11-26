@@ -88,18 +88,18 @@ def generate_rust_hdl_toml(VU, output_file, file_root_path, third_party_libs=[])
 def add_uvvm_sources(VU,uvvm_path,libraries=None, adaptations=None):
     """
     UVVM https://github.com/UVVM/UVVM is a free and Open Source Methodology and Library which can be used in combination with VUnit.
-    Use add_uvvm to add the UVVM sources from a given path. 
-    Since UVVM is not included in VUnit, it must be cloned separately. 
+    Use add_uvvm_sources to add the UVVM sources from a given path.
+    Since UVVM is not included in VUnit, it must be cloned separately.
 
-    Usage examples: 
-    VU.add_uvvm(uvvm_path="../UVVM") # To add all UVVM libraries
+    Usage examples:
+    vunit_helpers.add_uvvm_sources(VU, uvvm_path="../UVVM") # To add all UVVM libraries
 
-    To decrease the compile duration, you can specify the libraries needed for simulation. 
+    To decrease the compile duration, you can specify the libraries needed for simulation.
     The following example would compile  uvvm_util, uvvm_vvc_framework and bitvis_vip_clock_generator only:
-    VU.add_uvvm(uvvm_path="../UVVM", libraries=['uvvm_util', 'uvvm_vvc_framework','bitvis_vip_clock_generator'])
+    vunit_helpers.add_uvvm_sources(VU, uvvm_path="../UVVM", libraries=['uvvm_util', 'uvvm_vvc_framework','bitvis_vip_clock_generator'])
 
     UVVM provides txt files with compile information. There is one txt file that lists all libraries of UVVM called component_list.txt.
-    Then, there is one file per component that lists all files of the library in compile order. This file is called compile_order.txt. 
+    Then, there is one file per component that lists all files of the library in compile order. This file is called compile_order.txt.
 
     :param uvvm_path: absolute or relative path pointing to the UVVM source directory e.g. '../UVVM'
     :param libraries: List of UVVM libraries that are used. If libraries is None, all UVVM libraries are added to VUnit
