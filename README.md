@@ -18,6 +18,57 @@ Optionally add the ```-e``` flag to install the package in the editable mode.
 
 # Usage Examples
 
+## Complete VUnit run file using most of the vunit_helpers
+```Python
+import vunit_helpers as VUH
+from vunit import VUnit, VUnitCLI
+
+cli = VUnitCLI()
+group = cli.parser.add_argument_group("User flags")
+group.add_argument("--fresh-surfer", action="store_true", help="Delete surfer state for run testbench(es)")
+args = cli.parse_args()
+
+####### Project setup ##############################################################################
+
+VUH.set_preferred_simulator(["nvc", "ghdl", "modelsim"])
+
+VU = VUnit.from_args(args)
+VU.add_vhdl_builtins()
+VU.add_com()
+VUH.set_ghdl_flags_for_vunit(VU)
+
+ROOT = VUH.get_git_repo_root_path()
+
+lib = VU.add_library("lib")
+lib.add_source_files(ROOT / "rtl" / "*" / "*.vhd")
+lib.add_source_files(ROOT / "rtl" / "*" / "test" / "*.vhd")
+
+####### UVVM #######################################################################################
+
+UVVM_LIBRARIES = [
+    'uvvm_util',
+    'uvvm_vvc_framework',
+    'bitvis_vip_clock_generator',
+    'bitvis_vip_axistream',
+    'p2l2_vip_mdio',
+]
+
+uvvm_libs = VUH.add_uvvm_sources(
+    VU, uvvm_path=ROOT / "dependencies" / "UVVM", libraries=UVVM_LIBRARIES
+)
+uvvm_libs.extend(VUH.add_uvvm_vvc_sources(VU, UVVM_PATH, vvc_paths=[ROOT / "rtl" / "custom_vip"]))
+VUH.set_ghdl_flags_for_UVVM(VU, uvvm_libs)
+VUH.set_nvc_flags_for_UVVM(VU, uvvm_libs)
+
+####### Sim and viewer setup #######################################################################
+
+viewer = VUH.set_preferred_viewer(VU, "surfer")
+if viewer == "surfer" and args.gui:
+    VUH.add_surfer_persistance(VU, args.fresh_surfer)
+
+VU.main()
+```
+
 ## Get the root path of a git repository
 Working with relative paths in VUnit is dangerouse, since it depends on the working directory of python during execution. Instead, you can use your git repository as the root reference of all paths.
 ``` Python
