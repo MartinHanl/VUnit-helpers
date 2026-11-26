@@ -294,6 +294,28 @@ def set_nvc_flags_for_UVVM(VU, uvvm_libraries = None):
     for lib in uvvm_libraries:
         lib.add_compile_option("nvc.a_flags", ["--relaxed"])
 
+
+def set_ghdl_flags_for_vunit(VU):
+    """
+    Set compile options to compile vunit_lib without warnings when using GHDL
+
+    Example:
+        VU = VUnit.from_argv()
+        VU.add_vhdl_builtins()
+        VU.add_com()
+        vunit_helpers.set_ghdl_flags_for_vunit(VU)
+    """
+
+    vunit_lib = VU.get_libraries("vunit_lib")
+    if vunit_lib is None:
+        logger.error(
+            "'vunit_lib' not found. Make sure add_vhdl_builtins() and add_com() were already called"
+        )
+        return
+
+    vunit_lib.set_compile_option("ghdl.a_flags", value=["-Wno-hide"])
+
+
 def set_preferred_viewer(VU: VUnit, viewer: str | list[str]) -> str | None:
     """
     Specify the preffered viewer for GHDL and NVC, or a list in descending order of preference.
